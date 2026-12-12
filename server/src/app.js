@@ -1,0 +1,28 @@
+import express from 'express';
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import helmet from 'helmet';
+import authRoutes from './routes/authRoutes.js';
+import { errorHandler } from './middleware/errorHandler.js';
+
+const app = express();
+
+app.use(helmet());
+app.use(cors({ origin: process.env.CLIENT_ORIGIN || '*', credentials: true }));
+app.use(express.json());
+app.use(cookieParser());
+
+app.get('/api/health', (req, res) => {
+  res.json({ success: true, message: 'OK' });
+});
+
+app.use('/api/auth', authRoutes);
+
+// 404 for unknown routes — must come before error handler
+app.use((req, res) => {
+  res.status(404).json({ success: false, message: 'Route not found' });
+});
+
+app.use(errorHandler);
+
+export default app;
