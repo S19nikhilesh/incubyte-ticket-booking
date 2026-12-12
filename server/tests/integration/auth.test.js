@@ -49,3 +49,43 @@ describe('POST /api/auth/register', () => {
     expect(res.status).toBe(400);
   });
 });
+
+
+describe('POST /api/auth/login', () => {
+    beforeEach(async () => {
+      await request(app)
+        .post('/api/auth/register')
+        .send({ name: 'Nik', email: 'login@example.com', password: 'secret123' });
+    });
+  
+    it('returns 200 with token and sets HTTP-only cookie on valid credentials', async () => {
+      const res = await request(app)
+        .post('/api/auth/login')
+        .send({ email: 'login@example.com', password: 'secret123' });
+  
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.user.email).toBe('login@example.com');
+  
+      const cookies = res.headers['set-cookie'];
+      expect(cookies).toBeDefined();
+      expect(cookies.some((c) => c.startsWith('token='))).toBe(true);
+      expect(cookies.some((c) => c.includes('HttpOnly'))).toBe(true);
+    });
+  
+    it('returns 401 on wrong password', async () => {
+      const res = await request(app)
+        .post('/api/auth/login')
+        .send({ email: 'login@example.com', password: 'wrong' });
+  
+      expect(res.status).toBe(401);
+    });
+  
+    it('returns 401 on unknown email', async () => {
+      const res = await request(app)
+        .post('/api/auth/login')
+        .send({ email: 'ghost@example.com', password: 'secret123' });
+  
+      expect(res.status).toBe(401);
+    });
+  });
