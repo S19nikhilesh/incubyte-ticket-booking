@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
-import { registerUser } from '../../src/services/authService.js';
+import { registerUser, loginUser } from '../../src/services/authService.js';
 import User from '../../src/models/User.js';
 
 let mongoServer;
@@ -71,5 +71,59 @@ describe('authService.registerUser', () => {
         password: 'secret456',
       })
     ).rejects.toMatchObject({ statusCode: 409 });
+  });
+});
+
+
+describe('authService.loginUser', () => {
+  it('returns user and token on valid credentials', async () => {
+    await registerUser({
+      name: 'Nik',
+      email: 'nik@example.com',
+      password: 'secret123',
+    });
+
+    const result = await loginUser({
+      email: 'nik@example.com',
+      password: 'secret123',
+    });
+
+    expect(result.user.email).toBe('nik@example.com');
+    expect(result.token).toBeDefined();
+    expect(typeof result.token).toBe('string');
+    expect(result.token.length).toBeGreaterThan(20);
+  });
+
+  it('rejects wrong password with 401', async () => {
+    await registerUser({
+      name: 'Nik',
+      email: 'nik@example.com',
+      password: 'secret123',
+    });
+
+    await expect(
+      loginUser({ email: 'nik@example.com', password: 'wrong' })
+    ).rejects.toMatchObject({ statusCode: 401 });
+  });
+
+  it('rejects unknown email with 401', async () => {
+    await expect(
+      loginUser({ email: 'ghost@example.com', password: 'secret123' })
+    ).rejects.toMatchObject({ statusCode: 401 });
+  });
+
+  it('login is case-insensitive on email', async () => {
+    await registerUser({
+      name: 'Nik',
+      email: 'Nik@Example.com',
+      password: 'secret123',
+    });
+
+    const result = await loginUser({
+      email: 'NIK@example.com',
+      password: 'secret123',
+    });
+
+    expect(result.user.email).toBe('nik@example.com');
   });
 });
