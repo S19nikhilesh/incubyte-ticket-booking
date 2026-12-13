@@ -44,7 +44,7 @@ export default function Events() {
     setBookingError('');
     setBookingLoading(true);
     try {
-      await api.post('/bookings', { eventId: selectedEvent._id, quantity: Number(quantity) });
+      await api.post(`/events/${selectedEvent._id}/book`, { tickets: Number(quantity) });
       setSelectedEvent(null);
       loadEvents();
       alert('Booking confirmed!');
@@ -84,6 +84,7 @@ export default function Events() {
               <Card key={event._id} className="p-5 flex flex-col">
                 <div className="flex items-start justify-between mb-2">
                   <h2 className="text-lg font-semibold text-slate-900">{event.title}</h2>
+                  <p className="text-xs mt-1.5 font-medium text-emerald-700 capitalize ">{event.category}</p>
                   {soldOut && <Badge color="red">Sold out</Badge>}
                   {isPast && !soldOut && <Badge color="slate">Past</Badge>}
                 </div>
@@ -112,6 +113,7 @@ export default function Events() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
           <Card className="w-full max-w-md p-6">
             <h2 className="text-lg font-semibold text-slate-900 mb-4">Book {selectedEvent.title}</h2>
+            <p className="text-xs mt-1.5 font-medium text-emerald-700 capitalize ">{selectedEvent.category}</p>
             {bookingError && <div className="mb-3 p-2 bg-red-50 text-red-700 text-sm rounded">{bookingError}</div>}
             <label className="block text-sm font-medium text-slate-700 mb-1">Number of tickets</label>
             <input

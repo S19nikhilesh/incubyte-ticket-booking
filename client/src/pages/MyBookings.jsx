@@ -13,7 +13,7 @@ export default function MyBookings() {
 
   const loadBookings = () => {
     setLoading(true);
-    api.get('/bookings/my')
+    api.get('/bookings/me')
       .then((res) => setBookings(res.data.data))
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
@@ -24,7 +24,7 @@ export default function MyBookings() {
   const handleCancel = async (id) => {
     if (!confirm('Cancel this booking?')) return;
     try {
-      await api.patch(`/bookings/${id}/cancel`);
+      await api.post(`/bookings/${id}/cancel`);
       loadBookings();
     } catch (err) {
       alert(err.message);

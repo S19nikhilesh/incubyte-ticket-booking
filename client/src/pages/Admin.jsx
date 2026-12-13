@@ -43,7 +43,7 @@ export default function Admin() {
 
   const handleAddSeats = async () => {
     try {
-      await api.patch(`/events/${seatModal._id}/seats`, { count: Number(seatAmount) });
+      await api.patch(`/events/${seatModal._id}/add-seats`, { seats: Number(seatAmount) });
       setSeatModal(null);
       loadEvents();
     } catch (err) {
@@ -74,6 +74,7 @@ export default function Admin() {
           <Input label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           <Input label="Date & Time" type="datetime-local" required value={form.dateTime} onChange={(e) => setForm({ ...form, dateTime: e.target.value })} />
           <Input label="Venue" required value={form.venue} onChange={(e) => setForm({ ...form, venue: e.target.value })} />
+          <Input label="Category" required value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="concert, conference, sports, theatre" />
           <Input label="Ticket Price" type="number" min="0" required value={form.ticketPrice} onChange={(e) => setForm({ ...form, ticketPrice: e.target.value })} />
           <Input label="Total Seats" type="number" min="0" required value={form.totalSeats} onChange={(e) => setForm({ ...form, totalSeats: e.target.value })} />
           <Button type="submit">Create Event</Button>
