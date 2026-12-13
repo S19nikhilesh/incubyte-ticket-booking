@@ -48,4 +48,18 @@ export const login = asyncHandler(async (req, res) => {
       success: true,
       data: { user: { id: user._id, name: user.name, email: user.email, role: user.role } },
     });
-  });
+});
+
+export const me = asyncHandler(async (req, res) => {
+    const User = (await import('../models/User.js')).default;
+    const user = await User.findById(req.user.id).select('-passwordHash');
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'User not found' });
+    }
+    res.status(200).json({ success: true, data: { user } });
+});
+  
+export const logout = asyncHandler(async (req, res) => {
+    res.clearCookie('token');
+    res.status(200).json({ success: true, message: 'Logged out' });
+});
