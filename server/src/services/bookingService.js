@@ -65,3 +65,53 @@ export async function createBooking({ userId, eventId, quantity }) {
     throw err;
   }
 }
+
+
+/**
+ * Cancel a booking and return seats to the event.
+ *
+ * Safety guarantees:
+ *   1. Atomic status transition (confirmed → cancelled) via
+ *      findOneAndUpdate. If modifiedCount is 0, the booking was
+ *      already cancelled or doesn't belong to this user — we reject.
+ *   2. Seats are incremented ONLY when the atomic update succeeds,
+ *      preventing double-return on concurrent cancel attempts.
+ *   3. Event start time is checked BEFORE cancellation.
+ *
+ * Ownership is enforced by including userId in the query filter,
+ * so a non-owner gets the same 404 as a non-existent booking
+ * (prevents booking-ID enumeration).
+ */
+export async function cancelBooking({ bookingId, userId }) {
+  const booking = await Booking.findOne({ _id: bookingId, userId });
+  if (!booking) {
+    throw new ApiError(404, 'Booking not found');
+  }
+
+  const event = await Event.findById(booking.eventId);
+  if (!event) {
+    throw new ApiError(404, 'Event not found');
+  }
+
+  if (new Date(event.dateTime) <= new Date()) {
+    throw new ApiError(400, 'Cannot cancel booking after event has started');
+  }
+
+  // Atomic transition — only succeeds if booking is still 'confirmed'
+  const updated = await Booking.findOneAndUpdate(
+    { _id: bookingId, userId, status: 'confirmed' },
+    { status: 'cancelled' },
+    { new: true }
+  );
+
+  if (!updated) {
+    throw new ApiError(400, 'Booking is already cancelled');
+  }
+
+  // Return seats — safe because we only reach here once
+  await Event.findByIdAndUpdate(event._id, {
+    $inc: { availableSeats: booking.numberOfTickets },
+  });
+
+  return updated;
+}
