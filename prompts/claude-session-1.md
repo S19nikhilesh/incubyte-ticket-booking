@@ -818,4 +818,201 @@ questions and architectural reasoning only. Trim repetitive
 chatter. This satisfies the transparency requirement without 
 bloating the repository.
 
+## User
+STEP 20 — Cancellation (Rule 5). What tests do I need?
 
+## Assistant
+Five tests for Rule 5:
+1. Owner cancels own booking → seats returned
+2. Non-owner cannot cancel → 404
+3. Double cancel → 400
+4. Cancel after event start → 400
+5. Seats not returned twice on double-cancel attempt
+
+Key architectural choice: use atomic findOneAndUpdate on booking 
+status (confirmed → cancelled) as the guard, then increment seats 
+only if the update matched. This prevents double-return without 
+needing a full transaction.
+
+Full Code for Red:
+
+describe('bookingService.cancelBooking', () => {
+  it('cancels own booking and returns seats', async () => {
+    const event = await makeEvent({ totalSeats: 10 });
+    const booking = await createBooking({
+      userId: testUser._id,
+      eventId: event._id,
+      quantity: 3,
+    });
+
+    const cancelled = await cancelBooking({
+      bookingId: booking._id,
+      userId: testUser._id,
+    });
+
+    expect(cancelled.status).toBe('cancelled');
+
+    const reloaded = await Event.findById(event._id);
+    expect(reloaded.availableSeats).toBe(10); // 7 + 3 returned
+  });
+
+  it('rejects cancellation by non-owner with 404', async () => {
+    const event = await makeEvent();
+    const booking = await createBooking({
+      userId: testUser._id,
+      eventId: event._id,
+      quantity: 1,
+    });
+
+    const otherUser = await User.create({
+      name: 'Other',
+      email: 'other@example.com',
+      passwordHash: 'hashed',
+    });
+
+    await expect(
+      cancelBooking({ bookingId: booking._id, userId: otherUser._id })
+    ).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it('rejects double cancellation with 400', async () => {
+    const event = await makeEvent();
+    const booking = await createBooking({
+      userId: testUser._id,
+      eventId: event._id,
+      quantity: 1,
+    });
+
+    await cancelBooking({ bookingId: booking._id, userId: testUser._id });
+
+    await expect(
+      cancelBooking({ bookingId: booking._id, userId: testUser._id })
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  it('rejects cancellation after event starts with 400', async () => {
+    const pastEvent = await Event.create({
+      title: 'Past',
+      eventCode: 'PAST002',
+      dateTime: new Date(Date.now() - 86400000),
+      venue: 'X',
+      ticketPrice: 100,
+      totalSeats: 10,
+      availableSeats: 9,
+    });
+    const booking = await Booking.create({
+      userId: testUser._id,
+      eventId: pastEvent._id,
+      numberOfTickets: 1,
+      ticketPriceAtBooking: 100,
+      totalPrice: 100,
+    });
+
+    await expect(
+      cancelBooking({ bookingId: booking._id, userId: testUser._id })
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  it('does not return seats twice on double cancel attempt', async () => {
+    const event = await makeEvent({ totalSeats: 5 });
+    const booking = await createBooking({
+      userId: testUser._id,
+      eventId: event._id,
+      quantity: 2,
+    });
+
+    await cancelBooking({ bookingId: booking._id, userId: testUser._id });
+    await expect(
+      cancelBooking({ bookingId: booking._id, userId: testUser._id })
+    ).rejects.toMatchObject({ statusCode: 400 });
+
+    const reloaded = await Event.findById(event._id);
+    expect(reloaded.availableSeats).toBe(5); // 3 + 2, not 3 + 2 + 2
+  });
+});
+
+## User
+STEP 20 — Cancellation tests done. GREEN with 54/54 passing.
+
+## Assistant
+Cancellation (Rule 5) implemented. All five tests pass:
+
+1. Owner cancels → seats returned
+2. Non-owner → 404 (prevents booking-ID enumeration)
+3. Double cancel → 400 (atomic status guard)
+4. Cancel after event start → 400
+5. Seats returned exactly once
+
+Atomic findOneAndUpdate on booking status acts as the guard. 
+Seats incremented only if the atomic update succeeds, preventing 
+double-return on concurrent cancel attempts.
+
+Backend business rules 1-5 complete. 54 tests passing. 
+~25 commits with genuine TDD history.
+
+Moving to Frontend (React SPA).
+
+GREEN Implementation:
+
+export async function cancelBooking({ bookingId, userId }) {
+  const booking = await Booking.findOne({ _id: bookingId, userId });
+  if (!booking) {
+    throw new ApiError(404, 'Booking not found');
+  }
+
+  const event = await Event.findById(booking.eventId);
+  if (!event) {
+    throw new ApiError(404, 'Event not found');
+  }
+
+  if (new Date(event.dateTime) <= new Date()) {
+    throw new ApiError(400, 'Cannot cancel booking after event has started');
+  }
+
+  const updated = await Booking.findOneAndUpdate(
+    { _id: bookingId, userId, status: 'confirmed' },
+    { status: 'cancelled' },
+    { new: true }
+  );
+
+  if (!updated) {
+    throw new ApiError(400, 'Booking is already cancelled');
+  }
+
+  await Event.findByIdAndUpdate(event._id, {
+    $inc: { availableSeats: booking.numberOfTickets },
+  });
+
+  return updated;
+}
+
+Interview Notes:
+- Why findOneAndUpdate: atomic optimistic lock, prevents double-return
+- Why 404 for non-owner: prevents booking-ID enumeration  
+- Why check event start first: business rule, seats can't return mid-event
+
+Test output: 54/54 passing.
+
+## User
+Moving to Frontend. Setup React with Vite, Tailwind, React Router, Axios.
+
+## Assistant
+Frontend setup steps:
+
+1. Vite React scaffold + dependencies
+2. Tailwind CSS v3 (stable) + PostCSS config
+3. Axios client with baseURL and response interceptor
+4. Auth context using React Context API
+
+Rationale for Tailwind v3 over v4: v4 has breaking changes in 
+config and PostCSS integration. For a time-boxed assessment, 
+v3's stability and documentation matter more than new features.
+
+API client uses `withCredentials: true` so the JWT cookie set 
+by the backend travels with every request. Response interceptor 
+normalizes errors into `{ message, status }` for consistent 
+error display.
+
+Auth context loads user on mount via GET /api/auth/me, provides 
+login/register/logout. This avoids re-fetching user state in every 
+component.
