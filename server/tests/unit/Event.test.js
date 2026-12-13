@@ -11,6 +11,7 @@ describe('Event Model', () => {
     ticketPrice: 500,
     totalSeats: 100,
     availableSeats: 100,
+     category: 'concert'
   };
 
   it('validates a correct event', () => {

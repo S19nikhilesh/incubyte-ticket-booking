@@ -20,6 +20,7 @@ const validEvent = {
   venue: 'Ahmedabad',
   ticketPrice: 500,
   totalSeats: 100,
+  category: 'theatre' 
 };
 
 beforeEach(async () => {

@@ -1,16 +1,12 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { createBooking , getUserBookings, cancelBooking} from '../services/bookingService.js';
-import { validateCreateBookingInput } from '../validators/bookingValidator.js';
+import { createBooking, getUserBookings, cancelBooking } from '../services/bookingService.js';
 
 export const create = asyncHandler(async (req, res) => {
-  validateCreateBookingInput(req.body);
-
   const booking = await createBooking({
     userId: req.user.id,
-    eventId: req.body.eventId,
-    quantity: req.body.quantity,
+    eventId: req.params.id, // id from URL now
+    quantity: req.body.tickets, // tickets from body
   });
-
   res.status(201).json({ success: true, data: booking });
 });
 

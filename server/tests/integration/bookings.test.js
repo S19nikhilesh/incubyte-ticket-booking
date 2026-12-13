@@ -29,17 +29,17 @@ afterEach(async () => {
 });
 
 describe('Bookings routes', () => {
-  it('GET /api/bookings/my returns user bookings', async () => {
+  it('GET /api/bookings/me returns user bookings', async () => {
     const res = await request(app)
-      .get('/api/bookings/my')
+      .get('/api/bookings/me')
       .set('Cookie', `token=${token}`);
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body.data)).toBe(true);
   });
 
-  it('PATCH /api/bookings/:id/cancel cancels own booking', async () => {
+  it('POST /api/bookings/:id/cancel cancels own booking', async () => {
     const event = await Event.create({
-      title: 'E', eventCode: 'E1',
+      title: 'E', eventCode: 'E1', category: 'concert', // Added category
       dateTime: new Date(Date.now() + 86400000),
       venue: 'V', ticketPrice: 100, totalSeats: 10, availableSeats: 9,
     });
@@ -48,7 +48,7 @@ describe('Bookings routes', () => {
       numberOfTickets: 1, ticketPriceAtBooking: 100, totalPrice: 100,
     });
     const res = await request(app)
-      .patch(`/api/bookings/${booking._id}/cancel`)
+      .post(`/api/bookings/${booking._id}/cancel`) // Changed to POST
       .set('Cookie', `token=${token}`);
     expect(res.status).toBe(200);
   });
@@ -57,7 +57,7 @@ describe('Bookings routes', () => {
 describe('Admin event routes', () => {
   it('DELETE /api/events/:id requires admin', async () => {
     const event = await Event.create({
-      title: 'E', eventCode: 'E2',
+      title: 'E', eventCode: 'E2', category: 'concert', // Added category
       dateTime: new Date(Date.now() + 86400000),
       venue: 'V', ticketPrice: 100, totalSeats: 10, availableSeats: 10,
     });
@@ -67,16 +67,16 @@ describe('Admin event routes', () => {
     expect(res.status).toBe(403);
   });
 
-  it('PATCH /api/events/:id/seats requires admin', async () => {
+  it('PATCH /api/events/:id/add-seats requires admin', async () => {
     const event = await Event.create({
-      title: 'E', eventCode: 'E3',
+      title: 'E', eventCode: 'E3', category: 'concert', // Added category
       dateTime: new Date(Date.now() + 86400000),
       venue: 'V', ticketPrice: 100, totalSeats: 10, availableSeats: 10,
     });
     const res = await request(app)
-      .patch(`/api/events/${event._id}/seats`)
+      .patch(`/api/events/${event._id}/add-seats`) // Changed to add-seats
       .set('Cookie', `token=${token}`)
-      .send({ count: 5 });
+      .send({ seats: 5 }); // Changed to seats
     expect(res.status).toBe(403);
   });
 });

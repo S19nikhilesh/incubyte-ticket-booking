@@ -9,6 +9,8 @@ let mongoServer;
 beforeEach(async () => {
   mongoServer = await MongoMemoryServer.create();
   await mongoose.connect(mongoServer.getUri());
+
+  await User.syncIndexes(); 
 });
 
 afterEach(async () => {

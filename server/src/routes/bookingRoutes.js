@@ -1,11 +1,10 @@
 import { Router } from 'express';
-import { create, my, cancel } from '../controllers/bookingController.js';
+import { my, cancel } from '../controllers/bookingController.js';
 import { auth } from '../middleware/auth.js';
 
 const router = Router();
 
-router.post('/', auth, create);
-router.get('/my', auth, my);
-router.patch('/:id/cancel', auth, cancel);
+router.get('/me', auth, my); // Changed from /my to /me
+router.post('/:id/cancel', auth, cancel); // Changed from PATCH to POST
 
 export default router;

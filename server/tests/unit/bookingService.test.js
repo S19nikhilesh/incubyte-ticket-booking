@@ -36,6 +36,7 @@ const makeEvent = async (overrides = {}) =>
     venue: 'Ahmedabad',
     ticketPrice: 500,
     totalSeats: 10,
+    category: 'concert',
     ...overrides,
 });
 
@@ -125,6 +126,7 @@ describe('bookingService.createBooking', () => {
       ticketPrice: 100,
       totalSeats: 10,
       availableSeats: 10,
+      category: 'sports'
     });
 
     await expect(
@@ -216,6 +218,7 @@ describe('bookingService.cancelBooking', () => {
         ticketPrice: 100,
         totalSeats: 10,
         availableSeats: 9,
+        category: 'sports'
       });
       const booking = await Booking.create({
         userId: testUser._id,

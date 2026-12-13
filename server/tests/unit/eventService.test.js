@@ -9,6 +9,7 @@ let mongoServer;
 beforeEach(async () => {
   mongoServer = await MongoMemoryServer.create();
   await mongoose.connect(mongoServer.getUri());
+  await Event.syncIndexes();
 });
 
 afterEach(async () => {
@@ -24,6 +25,7 @@ const validEvent = () => ({
   venue: 'Ahmedabad',
   ticketPrice: 500,
   totalSeats: 100,
+  category: 'conference',   
 });
 
 describe('eventService.createEvent', () => {

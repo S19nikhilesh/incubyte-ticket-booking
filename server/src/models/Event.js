@@ -44,6 +44,12 @@ const eventSchema = new mongoose.Schema(
           return this.totalSeats;
         },
     },
+    category: {
+      type: String,
+      required: [true, 'Category is required'],
+      enum: ['concert', 'conference', 'sports', 'theatre'],
+      lowercase: true,
+    },
   },
   { timestamps: true }
 );
