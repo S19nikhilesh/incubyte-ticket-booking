@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import app from '../../src/app.js';
 import User from '../../src/models/User.js';
+import Event from '../../src/models/Event.js';
 import { signToken } from '../../src/utils/jwt.js';
 import bcrypt from 'bcryptjs';
 
@@ -24,7 +25,8 @@ const validEvent = {
 beforeEach(async () => {
   mongoServer = await MongoMemoryServer.create();
   await mongoose.connect(mongoServer.getUri());
-
+  await Event.syncIndexes();
+  
   const admin = await User.create({
     name: 'Admin',
     email: 'admin@example.com',
