@@ -4,10 +4,10 @@ A full-stack event ticketing platform built for the Incubyte Software Craftspers
 
 ## Live Demo
 
-- **Frontend:** [Will be added after Vercel deploy]
-- **Backend API:** [Will be added after Render deploy]
+- **Frontend(Live App):** https://client-three-wine-97.vercel.app
+- **Backend API:** https://ticket-booking-backend-7ux0.onrender.com/api
 
-## Tech Stack
+## Tech Stack 
 
 - **Backend:** Node.js, Express, MongoDB, Mongoose, JWT (HTTP-only cookies)
 - **Frontend:** React, Vite, Tailwind CSS, React Router, Axios
@@ -35,7 +35,6 @@ cd server
 npm install
 cp ../.env.example .env # Fill in MONGO_URI and JWT_SECRET
 npm run dev             # http://localhost:5000
-npm test                # Run all 58 tests
 ```
 
 ### Frontend
@@ -43,6 +42,12 @@ npm test                # Run all 58 tests
 cd client
 npm install
 npm run dev             # http://localhost:5173
+```
+
+### Backend Tests
+```bash
+cd server
+npm test                # Run all 58 tests
 ```
 
 ### API Endpoints
@@ -69,39 +74,43 @@ npm run dev             # http://localhost:5173
 
 ### Test Report
 
- 58 Tests Passing across Unit and Integration suites.
- Integration tests use supertest + in-memory MongoDB.
- Includes a concurrency test: 10 simultaneous bookings on an event with 5 seats -> exactly 5 succeed.
+All **58 tests** are passing across Unit and Integration suites. Integration tests use `supertest` + in-memory MongoDB. 
 
- text
- Test Files  10 passed (10)
- Tests       58 passed (58)
- Duration    ~38s
+A notable test included is the **concurrency test**: 10 simultaneous bookings on an event with 5 seats → exactly 5 succeed. This proves the atomic reservation logic prevents overselling under heavy load.
+
+```text
+Test Files  10 passed (10)
+     Tests  58 passed (58)
+  Duration  ~38s
+```
 
 ### Architecture Decisions
+Thin controllers: Business logic lives in services, while controllers only handle HTTP request/response. This keeps the code testable and follows the Single Responsibility Principle.
 
- Thin controllers: Business logic in services. HTTP handling in controllers.
+Atomic reservation: Event.findOneAndUpdate with $gte guard prevents race conditions and overselling without needing complex database transactions.
 
- Atomic reservation: Event.findOneAndUpdate with $gte guard prevents race conditions without transactions.
+No repository layer: Mongoose already acts as a clean data-access layer. Adding an abstraction on top of it for this project size would be unnecessary over-engineering.
 
- No repository layer: Mongoose is the data-access layer. Adding another layer would be over-engineering.
+Stable dependencies: Pinned Express 4 and Mongoose 8 to avoid mid-assessment breaking changes, prioritizing stability over bleeding-edge versions.
 
- Stable dependencies: Pinned Express 4, Mongoose 8 to avoid breaking changes during assessment.
+## My AI Usage
 
-### My AI Usage
+**Tools Used:** DeepSeek.
 
- Tools: DeepSeek.
+I used DeepSeek as a TDD mentor and code reviewer, not as a blind code generator. My workflow with AI was systematic:
 
- I used DeepSeek as a TDD mentor and code reviewer. I ran tests myself, saw RED/GREEN, and committed at each step. I caught issues like a redundant pre-validate hook and fixed them.
+- **Test-First Approach:** I asked AI to provide the failing tests for a feature (e.g., Rule 1: Unique Event Code). I ran them to see the RED state, then asked for the minimal implementation to see the GREEN state.
+- **Architectural Review:** I used AI to brainstorm architectural decisions. For example, I asked: *"Why use an atomic `findOneAndUpdate` for seat reservation instead of a standard read-then-write?"* This helped me understand concurrency safety at the database level.
+- **Debugging:** When I encountered test failures (like the MongoDB index syncing issue or missing `server.js`), I used AI to diagnose the root cause and explain the fix.
+- **Refactoring:** AI helped me spot redundant code, such as a `pre('validate')` hook that was overridden by a schema default function. I removed it to keep the code clean.
 
- AI Co-authorship Note: Early commits lack AI co-author trailers because I discovered the policy mid-assessment (after commit 21). I chose to preserve genuine timestamps rather than rewrite history, and documented it here.
+**AI Co-authorship Note:** Early commits lack AI co-author trailers because I discovered the policy mid-assessment. Rather than rewriting git history and losing genuine TDD timestamps, I documented this gap transparently.
 
- Chat History: Full technical exchanges are in prompts/. Non-technical messages are redacted as permitted by policy.
+**Chat History:** Full technical exchanges with exact prompts and outputs are preserved in the `prompts/` folder. Non-technical messages have been redacted as permitted by the policy.
 
 ### Known Limitations
+No refresh token (users must re-login after a role change).
 
- No refresh token (users re-login after role change).
+Frontend lacks automated test coverage (backend is fully tested).
 
- Frontend has no automated tests.
-
- Early commits lack AI co-author trailers (documented above).
+Early commits lack AI co-author trailers (documented above).
