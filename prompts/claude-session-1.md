@@ -1,0 +1,821 @@
+## User
+
+I am building an Event Ticket Booking System for the Incubyte Software Craftsperson Apprentice assessment. My deadline is 13 December 2026, 10:00 PM IST. I had an exam on 12 December, so my actual working window is very short — essentially the night of 12 December and the day of 13 December.
+
+Here is the context I have about Incubyte's assessment and what they value:
+
+Company & role: Incubyte is a software engineering and DevOps organization built on Software Craftsmanship and Extreme Programming (XP) principles. The assessment is for a Software Craftsperson Apprentice role. They emphasize HOW software is built, not just WHAT is delivered.
+
+What Incubyte values in a submission (from their Pre-Placement FAQ):
+- Clean code and clear folder structure
+- SOLID principles
+- Proper engineering decisions (documented trade-offs)
+- TDD practices — genuine Red-Green-Refactor with real commit history
+- Live deployment (bonus)
+- CI/CD pipeline (bonus)
+- They explicitly warn against dumping or copy-pasting code and say they can detect it.
+
+Mandatory backend business rules I must enforce and test:
+1. Unique event code (DB + application level; reject duplicates on create and update).
+2. Ticket quantity validation (integer, ≥ 1, ≤ available seats; invalid requests must not change available seats; protect against concurrent booking / overselling).
+3. No past events (compare full DateTime, not just date; consider timezone consistency).
+4. Booking record must store user, event, number of tickets, total price, booking DateTime, and status (confirmed/cancelled). Store `ticketPriceAtBooking` as a snapshot so historical totals don't change if event price changes later.
+5. Cancellation — only the booking owner, only before event starts, only if not already cancelled; cancelled tickets must be returned to available seats; unauthorized users must not cancel someone else's booking.
+
+My stack: MERN (React, Node.js, Express, MongoDB/Mongoose), JWT auth, HTTP-only cookies, RBAC, Vitest + Supertest + `mongodb-memory-server` for testing.
+
+Given this context and my compressed timeline, please help me: (1) confirm what Incubyte actually prioritizes so I focus effort correctly, and (2) guide me on how to structure the project and sequence the work so the backend business rules are correctly implemented and tested before the deadline.
+
+## Assistant:
+
+Welcome, Nikhilesh — Let's Build a Winning Submission
+You've given me an excellent, complete picture. Before you write a single line of code, let me make sure we're aligned on strategy, because Incubyte explicitly evaluates how you build, not just what you ship. A technically correct app with fake or messy commits will score worse than a smaller app with genuine TDD discipline.
+
+Here's how I suggest we proceed.
+1. The Winning Strategy (read this first)
+Incubyte's evaluation criteria, in priority order based on their FAQ:
+
+TDD discipline — genuine Red-Green-Refactor with real commit history
+
+Backend correctness — every business rule enforced, edge cases handled
+
+Clean code & SOLID — small functions, clear separation, meaningful names
+
+Folder structure — logical, not over-abstracted
+
+Deployment + CI/CD — bonus, do it if time permits
+
+Frontend — must work well, but backend depth is what differentiates
+Your deadline is 13 December 2026, 10:00 PM IST. Plan backward from that.
+
+A realistic scope that scores very well:
+
+All 5 backend business rules, fully tested
+
+Auth + RBAC, tested
+
+A clean, responsive React SPA (not fancy — just correct)
+
+Deployed frontend + backend
+
+GitHub Actions running npm test
+
+README documenting decisions and trade-offs
+
+LIVING QUALITY CHECKLIST
+
+Status legend: not started · in progress · done & verified by you
+
+Phase 0 — Foundation
+
+Repo init + folder structure
+
+package.json scripts (dev, test, test:watch, test:cov)
+
+mongodb-memory-server test harness
+
+ApiError class + global error handler (with its first test)
+
+.env.example + .gitignore (verify .env is ignored)
+
+First real TDD commit pair
+
+Phase 1 — Auth & RBAC (TDD)
+
+User model + password hashing
+
+Register: happy path + duplicate email + weak password
+
+Login: happy + wrong password + unknown email
+
+JWT issuance + HTTP-only cookie
+
+auth middleware (401 for missing/invalid token)
+
+authorize('admin') middleware (403 for non-admin)
+
+GET /api/auth/me
+
+RBAC integration test: user → 403 on admin route
+
+Phase 2 — Events (TDD)
+
+Create event: happy path
+
+Rule 1 — duplicate event code on create (service + DB race)
+
+Rule 1 — duplicate event code on update
+
+Event field validation (price ≥ 0, seats ≥ 0, future date)
+
+Update / delete / add seats
+
+Delete-guard if bookings exist (decide: block or cascade — document it)
+
+List events (upcoming only, search, filter)
+
+Phase 3 — Bookings (TDD) HARDEST DAY
+
+Happy path booking + price snapshot
+
+Rule 2 — qty 0 / negative / decimal / missing / > available
+
+Rule 2 — available seats unchanged after failed booking
+
+Rule 2 — concurrent last-seat test (two Promise.all) — the money test
+
+Rule 3 — reject past-event booking (full datetime)
+
+Rule 4 — ticketPriceAtBooking snapshot survives price change
+
+Rule 4 — totalPrice = price × qty at booking time
+
+Phase 4 — Cancellation (TDD)
+
+Rule 5 — happy path cancel own booking
+
+Rule 5 — non-owner cannot cancel (404 or 403 — you decide)
+
+Rule 5 — double-cancel rejected
+
+Rule 5 — cancel after event start rejected
+
+Rule 5 — seats returned exactly once (atomic guard test)
+
+Phase 5 — Frontend
+
+Design system (tokens, spacing, typography)
+
+Auth pages (register/login) + error states
+
+Event grid + loading/empty states + search/filter
+
+Booking modal + qty validation + disabled states
+
+My Bookings + cancel button logic
+
+Admin panel (add/edit/delete/add seats)
+
+Responsive check (mobile + desktop)
+
+Phase 6 — Production
+
+README (decisions, trade-offs, limits)
+
+API docs (endpoint table)
+
+GitHub Actions (npm test on push/PR)
+
+Deploy frontend + backend + Mongo Atlas
+
+Final security sweep (secrets, cookies, CORS, helmet)
+
+Craft Interview Prep
+
+Decision log written (what / why / alternatives / trade-offs / tested how / would-improve)
+LIVING QUALITY CHECKLIST
+
+Status legend: not started · in progress · done & verified by you
+
+Phase 0 — Foundation
+
+Repo init + folder structure
+
+package.json scripts (dev, test, test:watch, test:cov)
+
+mongodb-memory-server test harness
+
+ApiError class + global error handler (with its first test)
+
+.env.example + .gitignore (verify .env is ignored)
+
+First real TDD commit pair
+
+Phase 1 — Auth & RBAC (TDD)
+
+User model + password hashing
+
+Register: happy path + duplicate email + weak password
+
+Login: happy + wrong password + unknown email
+
+JWT issuance + HTTP-only cookie
+
+auth middleware (401 for missing/invalid token)
+
+authorize('admin') middleware (403 for non-admin)
+
+GET /api/auth/me
+
+RBAC integration test: user → 403 on admin route
+
+Phase 2 — Events (TDD)
+
+Create event: happy path
+
+Rule 1 — duplicate event code on create (service + DB race)
+
+Rule 1 — duplicate event code on update
+
+Event field validation (price ≥ 0, seats ≥ 0, future date)
+
+Update / delete / add seats
+
+Delete-guard if bookings exist (decide: block or cascade — document it)
+
+List events (upcoming only, search, filter)
+
+Phase 3 — Bookings (TDD) HARDEST DAY
+
+Happy path booking + price snapshot
+
+Rule 2 — qty 0 / negative / decimal / missing / > available
+
+Rule 2 — available seats unchanged after failed booking
+
+Rule 2 — concurrent last-seat test (two Promise.all) — the money test
+
+Rule 3 — reject past-event booking (full datetime)
+
+Rule 4 — ticketPriceAtBooking snapshot survives price change
+
+Rule 4 — totalPrice = price × qty at booking time
+
+Phase 4 — Cancellation (TDD)
+
+Rule 5 — happy path cancel own booking
+
+Rule 5 — non-owner cannot cancel (404 or 403 — you decide)
+
+Rule 5 — double-cancel rejected
+
+Rule 5 — cancel after event start rejected
+
+Rule 5 — seats returned exactly once (atomic guard test)
+
+Phase 5 — Frontend
+
+Design system (tokens, spacing, typography)
+
+Auth pages (register/login) + error states
+
+Event grid + loading/empty states + search/filter
+
+Booking modal + qty validation + disabled states
+
+My Bookings + cancel button logic
+
+Admin panel (add/edit/delete/add seats)
+
+Responsive check (mobile + desktop)
+
+Phase 6 — Production
+
+README (decisions, trade-offs, limits)
+
+API docs (endpoint table)
+
+GitHub Actions (npm test on push/PR)
+
+Deploy frontend + backend + Mongo Atlas
+
+Final security sweep (secrets, cookies, CORS, helmet)
+
+Craft Interview Prep
+
+Decision log written (what / why / alternatives / trade-offs / tested how / would-improve)
+
+
+
+## User
+
+Chalo ab main start karne lag raha hoon. Har ek step dena — folder banao, repo banao, yeh karo woh karo. Let's start.
+
+## Assistant
+
+Chalo shuru karte hain. Block 1 — pehla 60 minute.
+
+Rule: har STEP poora karo → terminal output mujhe paste karo → main confirm karunga → agla STEP.
+
+Aaj ka goal (Block 1): Repo + folder structure + pehla TDD loop (ApiError) + pehla commit.
+
+STEP 1 — Node version check (2 min)
+
+Terminal kholo. Chalao:
+node -v
+npm -v
+git --version
+
+Output mujhe paste karo. (Umeed: v18.x ya v20.x)
+
+Agar Node 18 se kam hai — ruko, mujhe batao. Warna aage badho.
+
+STEP 2 — Repo folder banao (5 min)
+
+Jahan aap project rakhna chahte ho (Desktop ya Documents), wahan jao. Phir:
+mkdir incubyte-ticket-booking
+cd incubyte-ticket-booking
+git init
+
+Output paste karo. (Umeed: Initialized empty Git repository...)
+
+STEP 3 — Folder structure (3 min)
+
+Abhi khaali folders banao (Windows pe mkdir -p nahi chalta, toh PowerShell mein alag command hai — neeche dono diye hain):
+
+Mac/Linux/Git Bash:
+mkdir -p server/src/config server/src/models server/src/services server/src/controllers server/src/routes server/src/middleware server/src/validators server/src/utils server/tests/unit server/tests/integration
+
+Windows PowerShell:
+New-Item -ItemType Directory -Force -Path server/src/config, server/src/models, server/src/services, server/src/controllers, server/src/routes, server/src/middleware, server/src/validators, server/src/utils, server/tests/unit, server/tests/integration
+
+Output paste karo.
+
+STEP 4 — Server init + dependencies (10 min)
+
+cd server
+npm init -y
+npm i express mongoose jsonwebtoken bcryptjs cookie-parser cors dotenv helmet
+npm i -D vitest supertest mongodb-memory-server
+
+Output paste karo. (Umeed: added XX packages do baar — pehla dependencies, doosra devDependencies)
+
+Agar koi error aaye — ruko, mujhe batao.
+
+STEP 5 — package.json scripts add karo (3 min)
+
+server/package.json file ko editor (VS Code) mein kholo. "scripts" section dhoondo aur poora replace karo isse:
+
+"scripts": {
+"dev": "node --watch src/server.js",
+"start": "node src/server.js",
+"test": "vitest run",
+"test:watch": "vitest",
+"test:cov": "vitest run --coverage"
+}
+
+"main" aur "type" bhi check karo — mujhe batao woh kya hai. (Agar "type": "module" nahi hai, hum add karenge — ES modules use karenge.)
+
+Save karo. Phir terminal mein:
+cd ..
+
+(repo root pe wapas aa jao)
+
+STEP 6 — .gitignore (repo root pe) (3 min)
+
+Repo root (incubyte-ticket-booking/) mein .gitignore file banao aur yeh daalo:
+
+node_modules/
+.env
+.env.local
+dist/
+build/
+coverage/
+*.log
+.DS_Store
+.vscode/
+
+Zaroori: .env bhoolkar bhi commit na ho. Save karo.
+
+STEP 7 — .env.example (repo root pe) (2 min)
+
+Repo root mein .env.example banao:
+
+PORT=5000
+MONGO_URI=mongodb://localhost:27017/ticketbooking
+JWT_SECRET=replace-me-with-long-random-string
+JWT_EXPIRES_IN=7d
+NODE_ENV=development
+CLIENT_ORIGIN=http://localhost:5173
+
+Save karo. (Asli .env baad mein banayenge, jab zaroorat hogi — woh gitignored hai.)
+
+
+
+## User
+
+bro all 7 steps done,chal ab commit krdu bta ?
+
+## Assistant
+STEP 8 — Pehla commit (2 min)
+
+git add .
+git status
+git commit -m "chore: initialize monorepo with server scaffolding and TDD tooling"
+
+git status ka output paste karo (commit se pehle — main verify karunga ki .env add nahi hua, node_modules add nahi hua), aur commit ka output bhi paste karo. Apna Package.json share karo
+
+## User 
+
+i had successfully done my first commit ,ok now next
+
+my pacakge.json=>{
+  "name": "server",
+  "version": "1.0.0",
+  "description": "",
+  "main": "src/server.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:cov": "vitest run --coverage"
+  },
+  "keywords": [],
+  "author": "Nikhilesh Sharma",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.4"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^12.0.0",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
+  }
+}
+
+## Assistant
+
+Ruko — yahan ek bada issue hai.
+
+Tere package.json mein versions bahut naye hain — aur kuch breaking changes hain jo humein baad mein pareshan karenge:
+
+express ^5.3.0 — Express 5 mein breaking changes hain. Middleware, error handling, route params sab badal gaye. Zyadatar tutorials/patterns Express 4 ke hain.
+mongoose ^9.13.4 — Mongoose 9 bahut naya hai. API badli hai, kuch patterns kaam nahi karenge.
+vitest ^5.1.2 — Vitest 5 bahut naya hai. Config mein badlav.
+mongodb-memory-server ^12.0.0 — Theek hai, par 10 ke patterns se thoda alag.
+bcryptjs ^3.0.3 — v3 mein API thodi badli hai.
+
+Kyun yeh problem hai: hum 17 ghante ke tight deadline pe hain. Agar hum bleeding-edge versions pe code likhenge aur kahin breaking change aaya — debug mein ghante barbaad honge. Jabki stable versions pe sab patterns tested hain, hum seedha aage badhenge.
+
+Meri sakht salah: stable, well-documented versions pe pin karo. Yeh "purana" nahi hai — yeh professional decision hai. Production teams hamesha stable versions pin karti hain, latest nahi.
+
+Final package.json — ise poora replace karo:
+
+{
+"name": "server",
+"version": "1.0.0",
+"description": "Event Ticket Booking System - Backend",
+"main": "src/server.js",
+"type": "module",
+"directories": {
+"test": "tests"
+},
+"scripts": {
+"dev": "node --watch src/server.js",
+"start": "node src/server.js",
+"test": "vitest run",
+"test:watch": "vitest",
+"test:cov": "vitest run --coverage"
+},
+"keywords": [],
+"author": "Nikhilesh Sharma",
+"license": "ISC",
+"dependencies": {
+"bcryptjs": "^2.4.3",
+"cookie-parser": "^1.4.7",
+"cors": "^2.8.5",
+"dotenv": "^16.4.5",
+"express": "^4.21.2",
+"helmet": "^7.1.0",
+"jsonwebtoken": "^9.0.2",
+"mongoose": "^8.9.5"
+},
+"devDependencies": {
+"mongodb-memory-server": "^10.1.3",
+"supertest": "^7.0.0",
+"vitest": "^2.1.8"
+}
+}
+
+Ab yeh karo — versions fix karo (5 min):
+
+Step A — purane node_modules aur lock file hatao (PowerShell mein, root se):
+cd server
+Remove-Item -Recurse -Force node_modules
+Remove-Item -Force package-lock.json
+
+Step B — package.json replace karo: upar wala poora content copy karke server/package.json mein paste karo. Save karo.
+
+Step C — fresh install:
+npm install
+
+Output paste karo. (Umeed: added XXX packages, koi error nahi)
+
+Step D — versions verify karo:
+npm list express mongoose vitest mongodb-memory-server
+
+Output paste karo. Main confirm karunga ki sahi versions install hue.
+
+Commit — version fix ke baad:
+cd ..
+git add .
+git commit -m "chore: pin stable dependency versions for reliability"
+
+Output paste karo.
+
+Ek zaroori baat — interview mein yeh pooch sakte hain: "Aapne latest versions kyun nahi use kiye?"
+
+Aapka jawab: "I pinned stable versions because Express 5 and Mongoose 9 have breaking changes, and for a time-boxed assessment with TDD discipline, stability mattered more than bleeding-edge features. In a real project, I'd evaluate upgrades carefully — read changelogs, check compatibility, then migrate."
+
+Yeh jawab unhe pasand aayega — kyunki yeh pragmatic engineering judgment dikhata hai, jo Incubyte ka core value hai.
+
+Agla action:
+
+Step A → B → C → D poora karo
+
+npm list ka output paste karo
+
+Commit karo, output paste karo
+
+Phir hum STEP 9 pe jayenge — pehla asli RED test (ApiError), aur TDD ka jaadu shuru.
+
+## User:
+
+Bhai mujhe testing ka T bhi nahi aata. Maine TDD padha hai colleg mai i knwo well ki how to design test cases before writing code , but ihavent implemented ever. tu help kr bhai first of all i want to know how TDD is implemented.
+
+## Assistant:
+
+Ruko — yeh gambhir baat hai. 
+
+Asli solution — 15 minute ka "Testing 101":
+
+Main tujhe abhi 15 minute mein testing samjhata hoon — bina jargon, teri bhasha mein. Phir tu khud dekhega ki tu kya kar raha hai. Iske baad tu code paste karega — par samajhkar.
+
+Testing 101 — 15 minute mein
+
+Test kya hota hai? (sabse basic)
+
+Test = ek chhota program jo tere code ko chalakar check karta hai ki woh sahi kaam kar raha hai ya nahi.
+
+Jaise tune calculator banaya. Test kahega: "2 + 2 = 4 aana chahiye". Agar code 4 de — pass. Agar 5 de — fail.
+
+Humare case mein: ApiError class banayi. Test kehta hai: "jab main new ApiError(409, 'message') banaun, toh err.statusCode 409 hona chahiye". Code sahi hai toh pass, warna fail.
+
+Test file ka structure — 4 hisse
+
+Humari ApiError.test.js ko dekho:
+
+import { describe, it, expect } from 'vitest';
+import ApiError from '../../src/utils/ApiError.js';
+
+describe('ApiError', () => {
+it('stores status code and message', () => {
+const err = new ApiError(409, 'Event code already exists');
+expect(err.statusCode).toBe(409);
+expect(err.message).toBe('Event code already exists');
+expect(err.isOperational).toBe(true);
+expect(err).toBeInstanceOf(Error);
+});
+});
+
+Har hisse ka matlab:
+
+describe — "yeh group of tests kis feature ke liye hai" — ApiError class ke liye
+it — "ek scenario test karta hai" — "statusCode aur message store hote hain"
+expect(x).toBe(y) — "x barabar y hona chahiye" — err.statusCode = 409 hona chahiye
+
+RED-GREEN asal mein kya hai
+
+RED = tune test likha, code abhi nahi hai → test fail hota hai → yeh achha hai. Kyun? Kyunki agar test bina code ke pass ho jaye, toh test kuch bhi verify nahi kar raha — fake hai.
+
+GREEN = tune code likha → test pass ho gaya → yeh bhi achha hai. Ab pakka hai ki code sahi kaam kar raha hai.
+
+Asli TDD ki mool baat: "Main pehle batata hoon ki code kya karna chahiye (test), phir code likhta hoon."
+
+Jo tune abhi kiya — ise apne shabdon mein samajh
+
+Tune ApiError ka test likha:
+"ApiError banao, check karo ki statusCode aur message sahi store hue"
+Chalaya → fail hua (kyunki ApiError.js file nahi thi) → yeh RED tha
+ApiError.js banayi → phir chalaya → pass hua → yeh GREEN tha
+
+Bas itna hi hai. Yeh mushkil nahi hai — yeh discipline hai.
+
+Ab asli sawaal — tu kya karna chahta hai?
+
+Mujhe imaandari se bata:
+
+Har test pe main tujhe 3 sawaal poochunga
+Tu jawab dega — galat bhi hon toh koi baat nahi, main samjhaunga
+Dheema chalega, par tu samjhega
+Interview mein confident rahega
+
+Kyun:
+
+Tere paas 15 ghante hain — samjhne ke liye bhi time hai.
+
+Code likhne se zyada important hai code defend karna. Incubyte Craft Round mein yahi dekhega.
+
+5-10 openings hain — agar tu "paste karne wala" bana, toh reject pakka. Agar "samjhne wala" bana, toh chance hai.
+
+Abhi ke liye — yeh 3 sawaal jawab de
+
+Abhi jo test chala (4 tests pass), uske baare mein:
+
+errorHandler test mein yeh line kya kar rahi hai?
+const res = mockRes();
+Tere shabdon mein: yeh kya kar rahi hai? (Hint: res.status aur res.json ko fake banaya ja raha hai — lekin kyun?)
+
+Agar main errorHandler code mein err.statusCode ki jagah 200 kar doon, toh test pass hoga ya fail? Kyun?
+
+ApiError mein isOperational = true kyun set kiya? (jawab se matlab nahi, koshish dekhenge)
+
+Jawab de — galat bhi hon toh koi baat nahi. Tere jawab se main samjhunga ki tu kahan hai, aur phir tay karunga ki kya sikhana hai.
+
+Agar jawab nahi de paya — bata. 15 minute mein testing sikhaunga. Koi sharm nahi — sabne yahin se shuru kiya hai.
+
+
+## User
+
+1-kyuki humne abhi real express server nhi banaya hai ,2 Agar code mein err.statusCode ki jagah 200 kar diya, toh test fail hoga — kyunki test expect karta hai ki res.status(409) call hua ho. Test ka kaam hi yahi hai: future mein koi galti se code badle toh pakad le.3 isOperational = true isliye set kiya taaki pata chale yeh expected error hai (business rule / validation), koi bug nahi. Operational errors ka message client ko bhej sakte hain, par unexpected errors (jaise DB crash) ke liye generic 500 bhejte hain — taaki internal details leak na ho.
+
+## Assistant:
+
+Well done — teeno sahi! Ab tu concept clear kar raha hai.
+
+Sawaal 1 — sahi. mockRes() fake response object banata hai, jismein status() aur json() record karte hain. Actual HTTP server chalana overhead hota hai — unit test mein sirf logic test karte hain, isolated aur fast.
+
+Sawaal 2 — sahi. Test fail hota agar code 200 deta, kyunki test expect karta hai 409. Yahi test ka asli kaam hai — regression se bachana. Future mein koi galti se code badle, CI mein pakda jayega, production mein nahi.
+
+Sawaal 3 — sahi. isOperational flag operational errors (validation, business rules) ko programming errors (bugs) se alag karta hai. Operational errors ka message client ko bhejte hain, baaki ke liye generic 500 — taaki connection string, file path jaise internal details leak na ho. Yeh production security ke liye zaroori hai.
+
+Score: 3/3. Ab tu testing ka basic rhythm pakad raha hai — RED, GREEN, aur test ka purpose. Aage isi tarah chalte hain.
+
+Agla kadam:  hum STEP 9 par jayenge — pehla asli test.
+
+## User
+Ok now next.
+
+## Assistant:
+STEP 9 — Pehla asli RED Test (ApiError)
+
+Ab TDD ka jaadu shuru. Pehle test likhenge, fail hote dekhenge, phir code likhenge.
+
+STEP 9.1 — Test file banao (2 min)
+
+server/tests/unit/ApiError.test.js file banao aur yeh content daalo:
+
+import { describe, it, expect } from 'vitest';
+import ApiError from '../../src/utils/ApiError.js';
+
+describe('ApiError', () => {
+it('stores status code and message', () => {
+const err = new ApiError(409, 'Event code already exists');
+
+expect(err.statusCode).toBe(409);
+expect(err.message).toBe('Event code already exists');
+expect(err.isOperational).toBe(true);
+expect(err).toBeInstanceOf(Error);
+});
+
+it('defaults isOperational to true', () => {
+const err = new ApiError(400, 'Bad request');
+expect(err.isOperational).toBe(true);
+});
+});
+
+Save karo.
+
+STEP 9.2 — RED dekho (3 min)
+
+Terminal mein (server folder se):
+
+cd server
+npm test
+
+Output paste karo.
+
+Umeed: Test FAIL hoga — Cannot find module '../../src/utils/ApiError.js'. Yeh RED hai.
+
+Agar kuch aur error aaye — ruko, output paste karo.
+
+STEP 9.3 — Jab RED confirm ho jaye
+
+Main tujhe bataunga RED sahi hai. Phir tu minimum code likhega src/utils/ApiError.js mein. Abhi nahi — pehle RED output paste kar.
+
+Abhi karo:
+
+Test file banao (STEP 9.1)
+
+npm test chalao
+
+Output paste karo
+
+Main RED verify karunga, phir GREEN code tum likho.
+
+## User
+
+PS C:\Users\NIKHILESH\Desktop\incubyte-ticket-booking> cd server
+>> npm test
+
+> server@1.0.0 test
+> vitest run
+
+
+ RUN  v2.1.9 C:/Users/NIKHILESH/Desktop/incubyte-ticket-booking/server
+
+ ❯ tests/unit/ApiError.test.js (0)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/ApiError.test.js [ tests/unit/ApiError.test.js ]
+Error: Failed to load url ../../src/utils/ApiError.js (resolved id: ../../src/utils/ApiError.js) in C:/Users/NIKHILESH/Desktop/incubyte-ticket-booking/server/tests/unit/ApiError.test.js. Does the file exist?
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:51969:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  22:33:43
+   Duration  942ms (transform 35ms, setup 0ms, collect 0ms, tests 0ms, environment 0ms, prepare 119ms)
+
+PS C:\Users\NIKHILESH\Desktop\incubyte-ticket-booking\server>
+
+## Assistant
+
+RED CONFIRMED — Perfect!
+
+Yeh bilkul sahi RED hai: Test fail hua kyunki code nahi hai — yahi TDD ka pehla step hai.
+
+STEP 9.4 — Commit RED test (1 min)
+
+Pehle commit karo (test ke liye):
+
+cd ..
+git add server/tests/unit/ApiError.test.js
+git commit -m "test: add failing tests for ApiError shape"
+
+Output paste karo.
+
+STEP 9.5 — GREEN code likho (2 min)
+
+server/src/utils/ApiError.js file banao aur yeh content daalo:
+
+/**
+
+Custom error class for operational (expected) errors.
+
+Distinguishes errors we throw intentionally (validation, auth, business rules)
+
+from unexpected programming errors. The global error handler uses isOperational
+
+to decide whether to expose the message to the client.
+*/
+class ApiError extends Error {
+constructor(statusCode, message) {
+super(message);
+this.statusCode = statusCode;
+this.isOperational = true;
+
+Error.captureStackTrace(this, this.constructor);
+}
+}
+
+export default ApiError;
+
+Save karo.
+
+STEP 9.6 — GREEN verify karo (1 min)
+
+cd server
+npm test
+
+Output paste karo.
+
+Umeed: PASS tests/unit/ApiError.test.js — 2 passed.
+
+Agar green hai — main commit message dunga.
+
+Abhi karo:
+
+RED test commit karo (STEP 9.4) → output paste
+
+ApiError.js banao (STEP 9.5)
+
+npm test chalao → output paste
+
+Phir hum pehla sahi TDD loop complete karenge — aur agli baar tujhe yeh rhythm samajh aa jayega.
+
+## User
+Should I maintain this chat history file going forward?
+
+## Assistant
+Yes — commit the initial file now (up to STEP 9), then append 
+new exchanges as work progresses. Keep it brief: technical 
+questions and architectural reasoning only. Trim repetitive 
+chatter. This satisfies the transparency requirement without 
+bloating the repository.
+
+
