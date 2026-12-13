@@ -47,19 +47,19 @@ npm run dev             # http://localhost:5173
 
 ### API Endpoints
 
-Method	    Endpoint	                Access	        Description
-
-POST	    /api/auth/register	        Public	        Register a new user
-POST	    /api/auth/login	            Public	        Login and receive HTTP-only cookie
-GET	        /api/events	                Public	        List all upcoming events
-GET	        /api/events/search	        Public	        Search events by name, venue, category, etc.
-POST	    /api/events	                Admin	        Create a new event
-PUT	        /api/events/:id	            Admin	        Update an existing event
-DELETE	    /api/events/:id	            Admin	        Delete an event
-PATCH	    /api/events/:id/add-seats	Admin	        Add seats to an event
-POST	    /api/events/:id/book	    User	        Book tickets for an event
-GET	        /api/bookings/me	        User	        View own bookings
-POST	    /api/bookings/:id/cancel	User	        Cancel own booking
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| POST | `/api/auth/register` | Public | Register a new user |
+| POST | `/api/auth/login` | Public | Login and receive HTTP-only cookie |
+| GET | `/api/events` | Public | List all upcoming events |
+| GET | `/api/events/search` | Public | Search events by name, venue, category, etc. |
+| POST | `/api/events` | Admin | Create a new event |
+| PUT | `/api/events/:id` | Admin | Update an existing event |
+| DELETE | `/api/events/:id` | Admin | Delete an event |
+| PATCH | `/api/events/:id/add-seats` | Admin | Add seats to an event |
+| POST | `/api/events/:id/book` | User | Book tickets for an event |
+| GET | `/api/bookings/me` | User | View own bookings |
+| POST | `/api/bookings/:id/cancel` | User | Cancel own booking |
 
 ### Screenshots
 
