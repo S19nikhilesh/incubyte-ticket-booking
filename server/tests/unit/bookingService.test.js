@@ -1,10 +1,12 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
-import { createBooking } from '../../src/services/bookingService.js';
+import { createBooking, cancelBooking } from '../../src/services/bookingService.js';
 import { createEvent } from '../../src/services/eventService.js';
 import Event from '../../src/models/Event.js';
 import User from '../../src/models/User.js';
+import Booking from '../../src/models/Booking.js';
+
 
 let mongoServer;
 let testUser;
@@ -150,3 +152,98 @@ describe('bookingService.createBooking', () => {
     expect(reloaded.availableSeats).toBe(0);
   });
 });
+
+describe('bookingService.cancelBooking', () => {
+    it('cancels own booking and returns seats', async () => {
+      const event = await makeEvent({ totalSeats: 10 });
+      const booking = await createBooking({
+        userId: testUser._id,
+        eventId: event._id,
+        quantity: 3,
+      });
+  
+      const cancelled = await cancelBooking({
+        bookingId: booking._id,
+        userId: testUser._id,
+      });
+  
+      expect(cancelled.status).toBe('cancelled');
+  
+      const reloaded = await Event.findById(event._id);
+      expect(reloaded.availableSeats).toBe(10); // 7 + 3 returned
+    });
+  
+    it('rejects cancellation by non-owner with 404', async () => {
+      const event = await makeEvent();
+      const booking = await createBooking({
+        userId: testUser._id,
+        eventId: event._id,
+        quantity: 1,
+      });
+  
+      const otherUser = await User.create({
+        name: 'Other',
+        email: 'other@example.com',
+        passwordHash: 'hashed',
+      });
+  
+      await expect(
+        cancelBooking({ bookingId: booking._id, userId: otherUser._id })
+      ).rejects.toMatchObject({ statusCode: 404 });
+    });
+  
+    it('rejects double cancellation with 400', async () => {
+      const event = await makeEvent();
+      const booking = await createBooking({
+        userId: testUser._id,
+        eventId: event._id,
+        quantity: 1,
+      });
+  
+      await cancelBooking({ bookingId: booking._id, userId: testUser._id });
+  
+      await expect(
+        cancelBooking({ bookingId: booking._id, userId: testUser._id })
+      ).rejects.toMatchObject({ statusCode: 400 });
+    });
+  
+    it('rejects cancellation after event starts with 400', async () => {
+      const pastEvent = await Event.create({
+        title: 'Past',
+        eventCode: 'PAST002',
+        dateTime: new Date(Date.now() - 86400000),
+        venue: 'X',
+        ticketPrice: 100,
+        totalSeats: 10,
+        availableSeats: 9,
+      });
+      const booking = await Booking.create({
+        userId: testUser._id,
+        eventId: pastEvent._id,
+        numberOfTickets: 1,
+        ticketPriceAtBooking: 100,
+        totalPrice: 100,
+      });
+  
+      await expect(
+        cancelBooking({ bookingId: booking._id, userId: testUser._id })
+      ).rejects.toMatchObject({ statusCode: 400 });
+    });
+  
+    it('does not return seats twice on double cancel attempt', async () => {
+      const event = await makeEvent({ totalSeats: 5 });
+      const booking = await createBooking({
+        userId: testUser._id,
+        eventId: event._id,
+        quantity: 2,
+      });
+  
+      await cancelBooking({ bookingId: booking._id, userId: testUser._id });
+      await expect(
+        cancelBooking({ bookingId: booking._id, userId: testUser._id })
+      ).rejects.toMatchObject({ statusCode: 400 });
+  
+      const reloaded = await Event.findById(event._id);
+      expect(reloaded.availableSeats).toBe(5); // 3 + 2, not 3 + 2 + 2
+    });
+  });
