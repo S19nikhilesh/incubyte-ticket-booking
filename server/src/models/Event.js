@@ -48,15 +48,6 @@ const eventSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// If availableSeats is not provided on creation, default it to totalSeats.
-// Done in pre-validate so it runs before validation.
-eventSchema.pre('validate', function (next) {
-  if (this.availableSeats === undefined || this.availableSeats === null) {
-    this.availableSeats = this.totalSeats;
-  }
-  next();
-});
-
 const Event = mongoose.model('Event', eventSchema);
 
 export default Event;
