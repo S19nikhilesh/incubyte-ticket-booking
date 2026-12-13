@@ -1127,8 +1127,6 @@ Component imports: Card, Button, Input, Badge, Spinner, EmptyState from componen
 
 ## User
 Created all 3 files with the provided code.
-
-## User
 useEffect shows a red dotted line on `useEffect(() => { loadEvents(); }, []);`
 
 ## Assistant
@@ -1136,3 +1134,253 @@ The red squiggly is the react-hooks/exhaustive-deps ESLint warning. It suggests 
 
 To fix properly, wrap loadEvents in useCallback with an empty dependency array, then add it to the useEffect deps. For the assessment, the warning can be left as-is if time is tight; it doesn't affect functionality.
 
+## User
+Backend is missing 4 routes that frontend needs: GET /bookings/my, 
+PATCH /bookings/:id/cancel, DELETE /events/:id, PATCH /events/:id/seats. 
+Give me the RED test first.
+
+## Assistant
+Wrote integration tests in server/tests/integration/bookings.test.js:
+
+1. GET /api/bookings/my returns array of user bookings (200)
+2. PATCH /api/bookings/:id/cancel cancels own booking (200)
+3. DELETE /api/events/:id requires admin (403 for regular user)
+4. PATCH /api/events/:id/seats requires admin (403 for regular user)
+
+Test setup creates a test user, signs a JWT, uses that cookie in each request.
+
+## User
+RED confirmed — 4 tests failing. Give me implementation.
+
+## Assistant
+Implementation steps:
+
+1. bookingService.js — add getUserBookings(userId): queries Booking 
+   by userId, populates eventId with title/eventCode/dateTime/venue, 
+   sorts by bookingDateTime descending.
+
+2. bookingController.js — add two handlers:
+   - my: calls getUserBookings(req.user.id), returns { success, data }
+   - cancel: calls cancelBooking({ bookingId: req.params.id, userId: req.user.id })
+
+3. bookingRoutes.js — add GET /my (auth), PATCH /:id/cancel (auth)
+
+4. eventService.js — add two functions:
+   - deleteEvent(id): first counts confirmed bookings for this event. 
+     If count > 0, throws 400 "Cannot delete event with active bookings". 
+     Otherwise deletes and returns the event.
+   - addSeats(id, count): validates count is positive integer. 
+     Uses $inc to add to both totalSeats and availableSeats atomically.
+
+5. eventController.js — add remove and seats handlers
+
+6. eventRoutes.js — register:
+   - DELETE /:id (auth + admin)
+   - PATCH /:id/seats (auth + admin)
+
+Key decision: deleteEvent checks for active bookings before deleting. 
+Deleting an event with confirmed bookings would orphan those bookings 
+and lose money/attendance records. A 400 with a clear message is 
+safer than cascade delete.
+
+Key decision: addSeats uses $inc atomic operator instead of read-then-write 
+to avoid race conditions if two admins add seats concurrently.
+
+## User
+All 58 tests passing. Backend complete.
+
+## Assistant
+Backend complete with 58 tests covering:
+- Auth (register, login, JWT, cookie, /me, logout)
+- RBAC (admin-only routes return 403 for regular users)
+- Event CRUD (create, update, delete with booking guard, add seats, list)
+- Rule 1 (unique event code, case-insensitive, create + update)
+- Rule 2 (qty validation + atomic concurrency safety)
+- Rule 3 (past events rejected)
+- Rule 4 (price snapshot survives event price changes)
+- Rule 5 (cancellation with owner check, double-cancel guard, event-start guard)
+
+Moving to manual E2E testing of the full stack.
+
+## User
+bhai backend start kiya npm run dev se, yeh error aaya:
+Cannot find module 'C:\...\server\src\server.js'
+
+## Assistant
+server.js aur config/db.js banayi hi nahi thi. Tests sirf app.js 
+import karte the isliye pakda nahi gaya. Ab dono banao:
+
+server/src/config/db.js
+
+import mongoose from 'mongoose';
+
+export default async function connectDB() {
+  const uri = process.env.MONGO_URI;
+  if (!uri) {
+    throw new Error('MONGO_URI is not defined in .env');
+  }
+  await mongoose.connect(uri);
+  console.log('MongoDB connected');
+}
+
+server/src/server.js
+
+import 'dotenv/config';
+import app from './app.js';
+import connectDB from './config/db.js';
+
+const PORT = process.env.PORT || 5000;
+
+async function start() {
+  try {
+    await connectDB();
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  } catch (err) {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  }
+}
+
+start();
+
+## User
+abhi yeh aaya bhai:
+querySrv EBADNAME _mongodb._tcp.<cluster>.mongodb.net
+
+## Assistant
+Bhai yeh isliye kyunki .env mein MONGO_URI abhi bhi placeholder 
+hai — <cluster>, <username>, <password> hata do aur actual values 
+daalo.
+
+MongoDB Atlas se connection string nikaalo:
+1. Atlas → Connect → Drivers → Node.js
+2. Connection string copy karo
+3. <username> aur <password> apne Atlas DB user se replace karo
+   (special chars URL-encode karo: @ → %40, # → %23)
+4. Network Access mein 0.0.0.0/0 allow karo (dev ke liye)
+5. Server restart karo
+
+Example .env:
+
+PORT=5000
+MONGO_URI=mongodb+srv://devuser:mypass123@cluster0.abc.mongodb.net/ticketbooking?retryWrites=true&w=majority
+JWT_SECRET=some-long-random-string
+JWT_EXPIRES_IN=7d
+NODE_ENV=development
+CLIENT_ORIGIN=http://localhost:5173
+
+## User
+haan bhai chal gaya:
+MongoDB connected
+Server running on port 5000
+
+## Assistant
+Badhiya. Ab frontend dev server start karo, phir E2E test — 
+register, admin user banao, event create karo, tickets book karo, 
+cancel karo. Sab flow verify karna hai.
+
+## User
+bhai frontend pe error aaya:
+Failed to resolve import "../components/Card" from "src/pages/Admin.jsx"
+
+## Assistant
+Bhai yeh isliye kyunki components (Card, Input, Button, Badge, Spinner, EmptyState) aur hooks/useAuth.js files banayi hi nahi thi — maine code diya tha par create nahi hui. Ab dono folder check karo aur jo missing hain banao.
+
+### client/src/components/Card.jsx
+
+export default function Card({ children, className = '' }) {
+  return (
+    <div className={`bg-white rounded-lg border border-slate-200 shadow-sm ${className}`}>
+      {children}
+    </div>
+  );
+}
+
+### client/src/components/Input.jsx
+
+export default function Input({ label, error, className = '', ...props }) {
+  return (
+    <div className="space-y-1">
+      {label && <label className="block text-sm font-medium text-slate-700">{label}</label>}
+      <input
+        className={`w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 ${error ? 'border-red-500' : 'border-slate-300'} ${className}`}
+        {...props}
+      />
+      {error && <p className="text-xs text-red-600">{error}</p>}
+    </div>
+  );
+}
+
+### client/src/components/Button.jsx
+
+export default function Button({ children, variant = 'primary', className = '', ...props }) {
+  const base = 'px-4 py-2 rounded-md font-medium text-sm transition disabled:opacity-50 disabled:cursor-not-allowed';
+  const variants = {
+    primary: 'bg-indigo-600 text-white hover:bg-indigo-700',
+    secondary: 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50',
+    danger: 'bg-red-600 text-white hover:bg-red-700',
+  };
+  return (
+    <button className={`${base} ${variants[variant]} ${className}`} {...props}>
+      {children}
+    </button>
+  );
+}
+
+### client/src/components/Badge.jsx
+
+export default function Badge({ children, color = 'slate' }) {
+  const colors = {
+    slate: 'bg-slate-100 text-slate-700',
+    green: 'bg-green-100 text-green-700',
+    red: 'bg-red-100 text-red-700',
+    amber: 'bg-amber-100 text-amber-700',
+  };
+  return (
+    <span className={`inline-block px-2 py-0.5 text-xs font-medium rounded ${colors[color]}`}>
+      {children}
+    </span>
+  );
+}
+
+### client/src/components/Spinner.jsx
+
+export default function Spinner() {
+  return (
+    <div className="flex justify-center py-12">
+      <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+    </div>
+  );
+}
+
+### client/src/components/EmptyState.jsx
+
+export default function EmptyState({ title, description, action }) {
+  return (
+    <div className="text-center py-12">
+      <p className="text-slate-700 font-medium">{title}</p>
+      {description && <p className="text-sm text-slate-500 mt-1">{description}</p>}
+      {action && <div className="mt-4">{action}</div>}
+    </div>
+  );
+}
+
+## User
+AuthContext.jsx mein useAuth kaise export karun? Aur baaki files mein import fix karna hai.
+
+## Assistant
+AuthContext.jsx mein named export kar do:
+
+export const AuthContext = createContext(null);
+export function AuthProvider({ children }) { ... }
+export const useAuth = () => useContext(AuthContext);
+
+Phir saari files mein import change karo:
+- Purana: import { useAuth } from '../hooks/useAuth';
+- Naya: import { useAuth } from '../context/AuthContext';
+
+Jin files mein change karna hai: Login.jsx, Register.jsx, Events.jsx, MyBookings.jsx, Admin.jsx, Navbar.jsx, ProtectedRoute.jsx.
+
+hooks/useAuth.js file banayi thi to delete kar do — zaroorat nahi.
