@@ -115,3 +115,11 @@ export async function cancelBooking({ bookingId, userId }) {
 
   return updated;
 }
+
+//return all bookings done by user 
+export async function getUserBookings(userId) {
+  return Booking.find({ userId })
+    .populate('eventId', 'title eventCode dateTime venue')
+    .sort({ bookingDateTime: -1 });
+}
+

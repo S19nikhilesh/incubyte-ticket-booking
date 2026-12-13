@@ -26,7 +26,7 @@ export async function createEvent(data) {
     }
   }
 
-  export async function updateEvent(id, updates) {
+export async function updateEvent(id, updates) {
     const normalized = {
       ...updates,
       eventCode: updates.eventCode ? updates.eventCode.toUpperCase() : updates.eventCode,
@@ -53,4 +53,30 @@ export async function createEvent(data) {
       }
       throw err;
     }
+  }
+
+export async function deleteEvent(id) {
+    const bookingCount = await (await import('../models/Booking.js')).default.countDocuments({
+      eventId: id,
+      status: 'confirmed',
+    });
+    if (bookingCount > 0) {
+      throw new ApiError(400, 'Cannot delete event with active bookings');
+    }
+    const event = await Event.findByIdAndDelete(id);
+    if (!event) throw new ApiError(404, 'Event not found');
+    return event;
+  }
+  
+export async function addSeats(id, count) {
+    if (!Number.isInteger(count) || count < 1) {
+      throw new ApiError(400, 'Count must be a positive integer');
+    }
+    const event = await Event.findByIdAndUpdate(
+      id,
+      { $inc: { totalSeats: count, availableSeats: count } },
+      { new: true }
+    );
+    if (!event) throw new ApiError(404, 'Event not found');
+    return event;
   }
