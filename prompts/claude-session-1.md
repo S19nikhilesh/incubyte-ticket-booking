@@ -1016,3 +1016,123 @@ error display.
 Auth context loads user on mount via GET /api/auth/me, provides 
 login/register/logout. This avoids re-fetching user state in every 
 component.
+
+## User
+Created frontend scaffold files. Typo — clinet.js instead of client.js.
+
+## Assistant
+Frontend scaffold steps followed:
+
+1. **api/client.js** — Create axios instance with:
+   - baseURL from `import.meta.env.VITE_API_URL` (fallback to localhost:5000)
+   - `withCredentials: true` for cookie auth
+   - Response interceptor that normalizes errors to `{ message, status }`
+
+2. **context/AuthContext.jsx** — React Context providing:
+   - State: `user`, `loading`
+   - On mount: `GET /auth/me` to restore session
+   - `login(email, password)` → POST /auth/login, set user
+   - `register(name, email, password)` → POST /auth/register
+   - `logout()` → POST /auth/logout, clear user
+
+3. **main.jsx** — Wrap App with:
+   - `BrowserRouter` for routing
+   - `AuthProvider` for auth state
+   - Import index.css
+
+4. **tailwind.config.js** — Set:
+   - `content` paths for src and index.html
+   - Extend fontFamily.sans to use Inter
+
+5. **src/index.css** — Add:
+   - `@tailwind` directives
+   - Body base styles via `@apply` (bg-slate-50, text-slate-800, antialiased)
+
+6. **index.html** — Add in `<head>`:
+   - Preconnect to Google Fonts
+   - Inter font link (weights 400,500,600,700)
+
+Backend additions
+
+7. **authController.js** — Add two handlers:
+   - `me`: fetch user by req.user.id, exclude passwordHash, return user
+   - `logout`: clearCookie('token'), return success
+
+8. **authRoutes.js** — Register routes:
+   - POST /register → register
+   - POST /login → login
+   - POST /logout → logout
+   - GET /me (auth middleware) → me
+
+## User 
+how to get google fonts , whatever you had selected , how to write that in index.html. reply in short just syntax only no explanantion 
+
+## Assistant
+link these in the Header 
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+## User
+Created all 6 files. What should be the next step?
+
+## Assistant
+Next step — create 5 page/component files:
+
+1. pages/Login.jsx
+   - Email + password form
+   - Calls useAuth().login
+   - Displays error message on failure
+   - Redirects to / on success
+   - Link to /register
+
+2. pages/Register.jsx
+   - Name + email + password form
+   - Calls useAuth().register, then login (auto-login)
+   - Redirects to / on success
+   - Link to /login
+
+3. components/Navbar.jsx
+   - Shows app name
+   - When logged in: My Bookings, Admin (if role), user name, role badge, Logout button
+   - When logged out: Sign in link, Register button
+
+4. components/ProtectedRoute.jsx
+   - Reads useAuth() user + loading
+   - If loading → render Spinner
+   - If no user → redirect to /login
+   - If adminOnly and user.role !== 'admin' → redirect to /
+   - Otherwise render children
+
+5. App.jsx (replace)
+   - Routes: /login, /register, / (Events), /my-bookings (protected), /admin (protected + admin only)
+   - Render Navbar above Routes
+
+After creating these, we'll add Events, MyBookings, and Admin pages next.
+
+## User
+Give me code for Events, MyBookings, and Admin pages.
+
+## Assistant
+Here is the full code for the three pages.
+
+Events.jsx — displays upcoming events in a grid with search filter. Each event card shows title, code, date/time, venue, price, and seats left. Book button opens a modal to select quantity. Validates quantity client-side, shows total, submits to POST /bookings. Disabled when event is past or sold out.
+
+MyBookings.jsx — fetches GET /bookings/my on mount. Displays each booking with event title, ticket count, total price, booking timestamp, and status badge. Cancel button shown only when status is confirmed and event hasn't started. On cancel, calls PATCH /bookings/:id/cancel and reloads.
+
+Admin.jsx — form to create events (all required fields), list of all events with Add Seats and Delete buttons. Add Seats opens a modal that PATCHes /events/:id/seats. Delete calls DELETE /events/:id with confirmation. All requests go through the axios client with cookie auth.
+
+Component imports: Card, Button, Input, Badge, Spinner, EmptyState from components/, useAuth from hooks/useAuth.
+
+## User
+Created all 3 files with the provided code.
+
+## User
+useEffect shows a red dotted line on `useEffect(() => { loadEvents(); }, []);`
+
+## Assistant
+The red squiggly is the react-hooks/exhaustive-deps ESLint warning. It suggests adding loadEvents to the dependency array. This is a warning, not an error — the app runs fine.
+
+To fix properly, wrap loadEvents in useCallback with an empty dependency array, then add it to the useEffect deps. For the assessment, the warning can be left as-is if time is tight; it doesn't affect functionality.
+
