@@ -7,6 +7,17 @@ A full-stack event ticketing platform built for the Incubyte Software Craftspers
 - **Frontend(Live App):** https://client-three-wine-97.vercel.app
 - **Backend API:** https://ticket-booking-backend-7ux0.onrender.com/api
 
+## Demo Credentials
+
+Use these to test the live app:
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@demo.com | Admin@123 |
+| User | user@demo.com | User@123 |
+
+These are demo accounts seeded for evaluation. In production, users would register their own accounts.
+
 ## Tech Stack 
 
 - **Backend:** Node.js, Express, MongoDB, Mongoose, JWT (HTTP-only cookies)
